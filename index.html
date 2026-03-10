@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FF Info Fetcher</title>
+    <style>
+        :root {
+            --primary: #FFCC00; /* FF Gold */
+            --bg: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+            --text-muted: #b0b0b0;
+            --accent: #00e5ff;
+            --border: #333;
+            --success: #00ff00;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+        }
+
+        /* --- Search Section --- */
+        .search-box {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            background: #000;
+            border: 1px solid #444;
+            color: white;
+            border-radius: 4px;
+            font-size: 16px;
+            outline: none;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 5px rgba(255, 204, 0, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(to right, #ffcc00, #ffaa00);
+            color: #000;
+            font-weight: 800;
+            text-transform: uppercase;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.1s;
+        }
+
+        button:hover { transform: scale(1.02); }
+        button:active { transform: scale(0.98); }
+
+        /* --- Results Area --- */
+        #resultArea {
+            display: none;
+            animation: slideUp 0.4s ease-out;
+            padding-bottom: 20px;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- FF Profile Header Style --- */
+        .ff-profile-card {
+            position: relative;
+            background: #222;
+            border: 1px solid #444;
+            margin-bottom: 20px;
+            overflow: visible; 
+        }
+
+        /* Banner */
+        .ff-banner {
+            width: 100%;
+            height: 150px;
+            background-color: #333;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            border-bottom: 3px solid var(--primary);
+        }
+
+        /* Avatar Box */
+        .ff-avatar-box {
+            position: absolute;
+            top: 100px; 
+            left: 20px;
+            width: 90px;
+            height: 90px;
+            background: #000;
+            border: 3px solid var(--primary);
+            z-index: 5;
+        }
+
+        .ff-avatar-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Info Bar (Below Banner) */
+        .ff-info-bar {
+            background: linear-gradient(to bottom, #2a2a2a, #151515);
+            padding: 10px 15px 15px 125px; /* Left padding clears avatar */
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* Nickname Styling */
+        .ff-nickname {
+            font-size: 20px;
+            font-weight: 900;
+            color: #fff;
+            margin-bottom: 5px;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* UID & Region Row */
+        .ff-sub-info {
+            display: flex;
+            gap: 10px;
+            font-size: 13px;
+            font-family: monospace;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .pill {
+            background: rgba(255,255,255,0.08);
+            padding: 3px 8px;
+            border-radius: 3px;
+            border: 1px solid #333;
+            color: #ccc;
+        }
+
+        .pill b { color: var(--primary); }
+        .pill.region { color: var(--accent); border-color: rgba(0, 229, 255, 0.3); }
+
+        /* --- Collections --- */
+        .section-header {
+            background: var(--card-bg);
+            padding: 10px;
+            border-left: 4px solid var(--primary);
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #fff;
+            text-transform: uppercase;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        .image-gallery {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary) var(--bg);
+        }
+
+        .gallery-item {
+            background: #151515;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 5px;
+            min-width: 70px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .gallery-item img {
+            width: 55px;
+            height: 55px;
+            object-fit: contain;
+        }
+
+        .gallery-item span {
+            font-size: 8px;
+            color: #888;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        /* --- Data Grid --- */
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        .data-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 15px;
+        }
+
+        .card-title {
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 13px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 5px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid #222;
+            font-size: 13px;
+        }
+
+        .data-row:last-child { border-bottom: none; }
+
+        .d-label { color: var(--text-muted); }
+        .d-val { color: #fff; font-weight: 600; text-align: right; }
+        .d-val.gold { color: var(--primary); }
+        .d-val.green { color: var(--success); }
+
+        .signature-box {
+            background: #000;
+            border: 1px dashed #444;
+            color: #00FF00;
+            padding: 10px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 11px;
+            margin-top: 5px;
+            white-space: pre-wrap;
+            line-height: 1.4;
+        }
+
+        /* --- Footer --- */
+        .credit-footer {
+            margin-top: 30px;
+            padding: 15px;
+            text-align: center;
+            background: #111;
+            border-top: 1px solid #333;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #888;
+        }
+
+        .credit-link {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .loading {
+            text-align: center;
+            color: var(--primary);
+            margin: 20px 0;
+            display: none;
+            font-weight: bold;
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+        .error { color: #ff4444; text-align: center; display: none; margin-bottom: 10px; font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="search-box">
+            <h2 style="text-align: center; color: var(--primary); margin-bottom: 5px;">PLAYER SEARCH
+            CREAT BY HKTECHGOD</h2>
+            <input type="number" id="uidInput" placeholder="Enter UID (e.g. 7344010091)">
+            <button onclick="fetchAccountInfo()">Get Info</button>
+        </div>
+
+        <div id="loading" class="loading">FETCHING DATA...</div>
+        <div id="errorMsg" class="error"></div>
+
+        <div id="resultArea">
+            
+            <!-- FF Style Profile Header -->
+            <div class="ff-profile-card">
+                <!-- Banner -->
+                <div class="ff-banner" id="bannerDisplay"></div>
+                
+                <!-- Avatar -->
+                <div class="ff-avatar-box">
+                    <img id="avatarDisplay" src="" class="ff-avatar-img" alt="Avatar" onerror="this.src='https://via.placeholder.com/90?text=No+Img'">
+                </div>
+
+                <!-- Info Box (Contains Name, UID, Region) -->
+                <div class="ff-info-bar">
+                    <!-- Nickname -->
+                    <div class="ff-nickname" id="displayNickname">Loading...</div>
+                    
+                    <!-- Sub Details -->
+                    <div class="ff-sub-info">
+                        <span class="pill">UID: <b id="displayUid">00000000</b></span>
+                        <span class="pill region" id="displayRegion">IND</span>
+                        <span class="pill">Lvl: <b id="displayLevel">00</b></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Collections -->
+            <div class="section-header">Equipped Items</div>
+            <div class="image-gallery" id="collectionsGallery"></div>
+
+            <!-- Detailed Stats Grid -->
+            <div class="data-grid">
+                
+                <!-- 1. Player Stats -->
+                <div class="data-card">
+                    <div class="card-title">ACCOUNT SUMMARY</div>
+                    <div class="data-row"><span class="d-label">Experience</span><span class="d-val" id="valExp">-</span></div>
+                    <div class="data-row"><span class="d-label">Likes</span><span class="d-val" id="valLikes">-</span></div>
+                    <div class="data-row"><span class="d-label">Badge Count</span><span class="d-val" id="valBadgeCnt">-</span></div>
+                    <div class="data-row"><span class="d-label">Gender</span><span class="d-val" id="valGender">-</span></div>
+                    <div class="data-row"><span class="d-label">Battle Style</span><span class="d-val" id="valMode">-</span></div>
+                </div>
+
+                <!-- 2. Rank Info -->
+                <div class="data-card">
+                    <div class="card-title">RANK PERFORMANCE</div>
+                    <div class="data-row"><span class="d-label">BR Rank</span><span class="d-val" id="valBrRank">-</span></div>
+                    <div class="data-row"><span class="d-label">BR Points</span><span class="d-val gold" id="valBrPts">-</span></div>
+                    <div class="data-row"><span class="d-label">CS Rank</span><span class="d-val" id="valCsRank">-</span></div>
+                    <div class="data-row"><span class="d-label">CS Points</span><span class="d-val gold" id="valCsPts">-</span></div>
+                    <div class="data-row"><span class="d-label">Lifetime Max</span><span class="d-val" id="valMaxRank">-</span></div>
+                </div>
+
+                <!-- 3. Clan & Social -->
+                <div class="data-card">
+                    <div class="card-title">CLAN & SOCIAL</div>
+                    <div class="data-row"><span class="d-label">Clan Name</span><span class="d-val gold" id="valClanName">-</span></div>
+                    <div class="data-row"><span class="d-label">Clan Level</span><span class="d-val" id="valClanLevel">-</span></div>
+                    <div class="data-row"><span class="d-label">Capacity</span><span class="d-val" id="valClanMembers">-</span></div>
+                    <div class="data-row"><span class="d-label">Captain ID</span><span class="d-val" id="valCaptainId">-</span></div>
+                    <div class="data-row"><span class="d-label">Language</span><span class="d-val" id="valLang">-</span></div>
+                </div>
+
+                <!-- 4. Pet & System -->
+                <div class="data-card">
+                    <div class="card-title">PET & SYSTEM</div>
+                    <div class="data-row"><span class="d-label">Pet ID</span><span class="d-val" id="valPetId">-</span></div>
+                    <div class="data-row"><span class="d-label">Pet Level</span><span class="d-val" id="valPetLevel">-</span></div>
+                    <div class="data-row"><span class="d-label">Pet Exp</span><span class="d-val" id="valPetExp">-</span></div>
+                    <div class="data-row"><span class="d-label">Created</span><span class="d-val" id="valCreated">-</span></div>
+                    <div class="data-row"><span class="d-label">Last Login</span><span class="d-val" id="valLogin">-</span></div>
+                </div>
+
+                <!-- Signature Full Width -->
+                <div class="data-card" style="grid-column: 1 / -1;">
+                    <div class="card-title">BIO / SIGNATURE</div>
+                    <div class="signature-box" id="valSignature"></div>
+                </div>
+
+            </div>
+
+            <!-- Footer -->
+            <div class="credit-footer">
+                Credit:- <a href="https://t.me/spidey_abd" target="_blank" class="credit-link">Spidey</a>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const IMG_BASE_URL = "https://cdn.jsdelivr.net/gh/ShahGCreator/icon@main/PNG/";
+
+        // ---------------------------------------------------
+        
+        const _0x1a = "\x68\x74\x74\x70\x73\x3a\x2f\x2f\x64\x61\x6e\x67\x65\x72\x2d\x69\x6e\x66\x6f\x2d\x61\x6c\x70\x68\x61"; 
+        const _0x1b = "\x2e\x76\x65\x72\x63\x65\x6c\x2e\x61\x70\x70\x2f\x61\x63\x63\x69\x6e\x66\x6f";
+        const _0x2a = "\x3f\x75\x69\x64\x3d";
+        const _0x2b = "\x26\x6b\x65\x79\x3d\x44\x41\x4e\x47\x45\x52\x78\x49\x4e\x46\x4f";
+
+        // ----------------------------------------------------
+
+        async function fetchAccountInfo() {
+            const uid = document.getElementById('uidInput').value.trim();
+            const errorMsg = document.getElementById('errorMsg');
+            const loading = document.getElementById('loading');
+            const resultArea = document.getElementById('resultArea');
+
+            if (!uid) {
+                showError("Please enter a valid UID");
+                return;
+            }
+
+            errorMsg.style.display = 'none';
+            resultArea.style.display = 'none';
+            loading.style.display = 'block';
+
+            // Construct URL dynamically
+            const _ep = _0x1a + _0x1b + _0x2a + uid + _0x2b;
+
+            try {
+                const response = await fetch(_ep);
+                const data = await response.json();
+
+                if (!data || !data.basicInfo) {
+                    throw new Error("Invalid UID or API Error");
+                }
+
+                populateUI(data);
+                loading.style.display = 'none';
+                resultArea.style.display = 'block';
+
+            } catch (err) {
+                loading.style.display = 'none';
+                showError("Failed to fetch. Check UID.");
+                console.error(err);
+            }
+        }
+
+        function populateUI(data) {
+            const basic = data.basicInfo;
+            const profile = data.profileInfo;
+            const clan = data.clanBasicInfo;
+            const social = data.socialInfo;
+            const pet = data.petInfo;
+
+            // --- 1. Header (Banner/Avatar/Name) ---
+            document.getElementById('displayNickname').textContent = basic.nickname;
+            document.getElementById('displayUid').textContent = basic.accountId;
+            document.getElementById('displayRegion').textContent = basic.region;
+            document.getElementById('displayLevel').textContent = basic.level;
+
+            const avatarUrl = basic.headPic ? `${IMG_BASE_URL}${basic.headPic}.png` : '';
+            document.getElementById('avatarDisplay').src = avatarUrl;
+
+            const bannerUrl = basic.bannerId ? `${IMG_BASE_URL}${basic.bannerId}.png` : '';
+            document.getElementById('bannerDisplay').style.backgroundImage = `url('${bannerUrl}')`;
+
+            // --- 2. Gallery ---
+            const gallery = document.getElementById('collectionsGallery');
+            gallery.innerHTML = '';
+
+            // Title (Badge)
+            if(basic.title) addToGallery(gallery, basic.title, "Title");
+            // Avatar & Banner Icons
+            if(basic.headPic) addToGallery(gallery, basic.headPic, "Avatar");
+            if(basic.bannerId) addToGallery(gallery, basic.bannerId, "Banner");
+            // Pet
+            if (pet && pet.skinId) addToGallery(gallery, pet.skinId, "Pet Skin");
+            else if (pet && pet.id) addToGallery(gallery, pet.id, "Pet");
+            // Weapons
+            if (basic.weaponSkinShows) basic.weaponSkinShows.forEach(id => addToGallery(gallery, id, "Gun"));
+            // Clothes
+            if (profile.clothes) profile.clothes.forEach(id => addToGallery(gallery, id, "Outfit"));
+
+            // --- 3. Data Population ---
+            
+            // Account Summary
+            setText('valExp', Number(basic.exp).toLocaleString());
+            setText('valLikes', Number(basic.liked).toLocaleString());
+            setText('valBadgeCnt', basic.badgeCnt);
+            
+            // Social Info
+            let gender = social.gender === "Gender_MALE" ? "Male" : (social.gender === "Gender_FEMALE" ? "Female" : "Other");
+            setText('valGender', gender);
+            
+            let mode = social.modePrefer ? social.modePrefer.replace("ModePrefer_", "") : "All";
+            setText('valMode', mode);
+
+            // Rank Details
+            setText('valBrRank', basic.rank);
+            setText('valBrPts', basic.rankingPoints);
+            setText('valCsRank', basic.csRank);
+            setText('valCsPts', basic.csRankingPoints);
+            setText('valMaxRank', basic.maxRank);
+
+            // Clan
+            if (clan) {
+                setText('valClanName', clan.clanName);
+                setText('valClanLevel', clan.clanLevel);
+                setText('valClanMembers', `${clan.memberNum}/${clan.capacity}`);
+                setText('valCaptainId', clan.captainId);
+            } else {
+                setText('valClanName', 'No Clan');
+                setText('valClanLevel', '-');
+                setText('valClanMembers', '-');
+                setText('valCaptainId', '-');
+            }
+
+            // Pet & System
+            setText('valLang', social.language.replace("Language_", ""));
+            setText('valSignature', social.signature);
+            setText('valCreated', formatTimestamp(basic.createAt));
+            setText('valLogin', formatTimestamp(basic.lastLoginAt));
+
+            if (pet) {
+                setText('valPetId', pet.id);
+                setText('valPetLevel', pet.level);
+                setText('valPetExp', pet.exp);
+            } else {
+                setText('valPetId', 'None');
+                setText('valPetLevel', '-');
+                setText('valPetExp', '-');
+            }
+        }
+
+        // Helpers
+        function addToGallery(container, id, label
